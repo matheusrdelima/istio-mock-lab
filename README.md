@@ -1,39 +1,57 @@
-```markdown
 # 🧪 Istio Mock Lab (KIND + WireMock)
 
 Este projeto demonstra como criar um ambiente local com:
 
-- Kubernetes usando KIND
-- Istio como service mesh
-- WireMock para simulação de APIs
-- Mock de **entrada** (cliente → API)
-- Mock de **saída** (API → serviços externos)
-- Chaveamento dinâmico via headers
+* Kubernetes usando **KIND**
+* Istio como **Service Mesh**
+* WireMock para **simulação de APIs**
+* Mock de **entrada** (cliente → API)
+* Mock de **saída** (API → serviços externos)
+* Chaveamento dinâmico via **headers**
 
 ---
 
 # 📐 Arquitetura
 
 ```
-
-Cliente ───► Istio Gateway ───► (x-mock=true) ───► WireMock (entrada)
-│
-└────────► App real ───► API externa
-│
-(x-mock-out=true) │
-▼
-WireMock (saída)
-
-````
+                +----------------------+
+                |      Cliente         |
+                +----------+-----------+
+                           |
+                           v
+                +----------------------+
+                |   Istio Gateway      |
+                +----------+-----------+
+                           |
+        +------------------+------------------+
+        |                                     |
+        v                                     v
++----------------------+           +----------------------+
+| WireMock (entrada)   |           |      App Real        |
+| x-mock=true          |           |                      |
++----------------------+           +----------+-----------+
+                                              |
+                                              v
+                                  +----------------------+
+                                  | API Externa          |
+                                  +----------+-----------+
+                                             |
+                                   (x-mock-out=true)
+                                             |
+                                             v
+                                  +----------------------+
+                                  | WireMock (saída)     |
+                                  +----------------------+
+```
 
 ---
 
 # 🚀 Pré-requisitos
 
-- Docker
-- kubectl
-- kind
-- istioctl
+* Docker
+* kubectl
+* kind
+* istioctl
 
 ---
 
@@ -43,7 +61,7 @@ WireMock (saída)
 
 ```bash
 kind create cluster --name mock-lab
-````
+```
 
 ---
 
@@ -62,9 +80,7 @@ kubectl label namespace default istio-injection=enabled
 
 # 📦 Deploy dos componentes
 
----
-
-## 3. Aplicação (app.yaml)
+## 3. Aplicação
 
 ```yaml
 apiVersion: apps/v1
@@ -105,7 +121,7 @@ kubectl apply -f app.yaml
 
 ---
 
-## 4. WireMock (wiremock.yaml)
+## 4. WireMock
 
 ```yaml
 apiVersion: v1
@@ -178,9 +194,7 @@ kubectl apply -f wiremock.yaml
 
 # 🌐 Configuração do Istio
 
----
-
-## 5. Gateway (gateway.yaml)
+## 5. Gateway
 
 ```yaml
 apiVersion: networking.istio.io/v1beta1
@@ -201,7 +215,7 @@ spec:
 
 ---
 
-## 6. Mock de entrada (entrada.yaml)
+## 6. Mock de entrada
 
 ```yaml
 apiVersion: networking.istio.io/v1beta1
@@ -233,7 +247,7 @@ spec:
 
 ---
 
-## 7. Mock de saída (external.yaml)
+## 7. Mock de saída
 
 ```yaml
 apiVersion: networking.istio.io/v1beta1
@@ -274,7 +288,7 @@ spec:
 
 ---
 
-## Aplicar configs
+## Aplicar configurações
 
 ```bash
 kubectl apply -f gateway.yaml
@@ -285,8 +299,6 @@ kubectl apply -f external.yaml
 ---
 
 # 🧪 Testes
-
----
 
 ## Port-forward do gateway
 
@@ -302,11 +314,7 @@ kubectl port-forward svc/istio-ingressgateway -n istio-system 8080:80
 curl localhost:8080
 ```
 
-Resposta esperada:
-
-```
-HTML do nginx
-```
+➡️ Esperado: HTML do nginx
 
 ---
 
@@ -316,7 +324,7 @@ HTML do nginx
 curl -H "x-mock: true" localhost:8080
 ```
 
-Resposta:
+➡️ Resposta:
 
 ```json
 { "message": "MOCK ENTRADA" }
@@ -338,7 +346,7 @@ Chamada com mock:
 curl -H "x-mock-out: true" http://api.externa.com/payments
 ```
 
-Resposta:
+➡️ Resposta:
 
 ```json
 { "status": "MOCK EXTERNO" }
@@ -357,7 +365,12 @@ Resposta:
 
 # 🧠 Observações importantes
 
-* O Istio faz o roteamento, não a aplicação
-* WireMock responde os mocks
-* Headers controlam o comportamento
-* A aplicação não precisa ser alterada
+* O **Istio faz o roteamento**, não a aplicação
+* O **WireMock responde os mocks**
+* Os **headers controlam o comportamento**
+* A aplicação **não precisa ser alterada**
+* Ideal para testes de:
+
+  * Resiliência
+  * Testes de contrato
+  * Chaos Engineering
